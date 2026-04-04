@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { loadState, saveState, type GameState } from "@/lib/storage";
+import styles from "./page.module.css";
 
 export default function PlayPage() {
   const router = useRouter();
@@ -67,57 +68,93 @@ export default function PlayPage() {
       router.push("/summary");
     }
   };
-const canConfirm =
-  rank.every((v) => v) &&
-  new Set(rank.filter(Boolean)).size === 4;
+
+  const canConfirm =
+    rank.every((v) => v) &&
+    new Set(rank.filter(Boolean)).size === 4;
+
+  const renderHoleProgress = () => {
+    const dots = [];
+    for (let i = 1; i <= state.holesTotal; i++) {
+      const isCompleted = i < currentHole;
+      const isCurrent = i === currentHole;
+      dots.push(
+        <div
+          key={i}
+          className={`${styles.progressDot} ${isCompleted ? styles.completed : ""} ${
+            isCurrent ? styles.current : ""
+          }`}
+        >
+          {i}
+        </div>
+      );
+    }
+    return dots;
+  };
+
   return (
-    <main style={{ padding: 20 }}>
-      <h1>
-        Hole {Math.min(currentHole, state.holesTotal)} / {state.holesTotal}
-      </h1>
+    <main className={styles.container}>
+      <div className={styles.header}>
+        <h1 className={styles.title}>Hole {currentHole} / {state.holesTotal}</h1>
+      </div>
 
-      <div style={{ border: "1px solid #ddd", borderRadius: 12, padding: 12, maxWidth: 360 }}>
-        <h2 style={{ marginTop: 0 }}>順位（入った順）</h2>
+      <div className={styles.holeProgress}>{renderHoleProgress()}</div>
 
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
-            <div style={{ width: 40 }}>{i + 1}位</div>
-<select
-  value={rank[i]}
-  onChange={(e) => setRankAt(i, e.target.value)}
-  style={{ flex: 1 }}
->
-  <option value="">選択…</option>
-  {players
-    .filter((p) => {
-      // 他の順位ですでに選ばれている人は除外
-      const pickedByOthers = rank.some((v, idx) => idx !== i && v === p);
-      // ただし自分自身で選んでいる値は表示してOK
-      const isMine = rank[i] === p;
-      return isMine || !pickedByOthers;
-    })
-    .map((p) => (
-      <option key={p} value={p}>
-        {p}
-      </option>
-    ))}
-</select>
-          </div>
-        ))}
+      <div className={styles.card}>
+        <h2 className={styles.cardTitle}>順位（入った順に選択）</h2>
 
-        <label style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}>
-          <input type="checkbox" checked={isDouble} onChange={(e) => setIsDouble(e.target.checked)} />
-          宣言（このホール2倍）
-        </label>
+        <div className={styles.rankingGrid}>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className={styles.rankSection}>
+              <div className={styles.rankLabel}>{i + 1}位</div>
+              {players
+                .filter((p) => {
+                  const pickedByOthers = rank.some((v, idx) => idx !== i && v === p);
+                  const isMine = rank[i] === p;
+                  return isMine || !pickedByOthers;
+                })
+                .map((p) => (
+                  <button
+                    key={p}
+                    className={`${styles.playerButton} ${rank[i] === p ? styles.selected : ""}`}
+                    onClick={() => setRankAt(i, p)}
+                  >
+                    {p}
+                  </button>
+                ))}
+            </div>
+          ))}
+        </div>
 
-        {error && <p style={{ color: "crimson" }}>{error}</p>}
+        <div className={styles.doubleCheckbox}>
+          <input
+            id="double"
+            type="checkbox"
+            checked={isDouble}
+            onChange={(e) => setIsDouble(e.target.checked)}
+          />
+          <label htmlFor="double">このホール 2倍をゲット！</label>
+        </div>
 
-        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-          <button onClick={() => router.push("/")}>戻る</button>
-          <button onClick={() => router.push("/summary")}>途中経過</button>
-          <button onClick={confirm} disabled={!canConfirm}>
-  確定
-</button>
+        {error && <div className={styles.errorMessage}>{error}</div>}
+
+        <div className={styles.buttonGroup}>
+          <button className={`${styles.button} ${styles.secondary}`} onClick={() => router.push("/")}>
+            戻る
+          </button>
+          <button
+            className={`${styles.button} ${styles.secondary}`}
+            onClick={() => router.push("/summary")}
+          >
+            途中経過
+          </button>
+          <button
+            className={`${styles.button} ${styles.primary}`}
+            onClick={confirm}
+            disabled={!canConfirm}
+          >
+            確定
+          </button>
         </div>
       </div>
     </main>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clearState, loadState, type GameState } from "@/lib/storage";
+import styles from "./page.module.css";
 
 function calcPoints(state: GameState) {
   // 1位4点, 2位3点, 3位2点, 4位1点
@@ -38,34 +39,71 @@ export default function SummaryPage() {
 
   if (!state) return <p style={{ padding: 20 }}>読み込み中…</p>;
 
+  const progressPercent = Math.round((state.results.length / state.holesTotal) * 100);
+  const getMedalClass = (idx: number) => {
+    if (idx === 0) return styles.medal1;
+    if (idx === 1) return styles.medal2;
+    if (idx === 2) return styles.medal3;
+    return styles.medialOther;
+  };
+
+  const getRankingItemClass = (idx: number) => {
+    if (idx === 0) return styles.first;
+    if (idx === 1) return styles.second;
+    if (idx === 2) return styles.third;
+    return "";
+  };
+
   return (
-    <main style={{ padding: 20 }}>
-      <h1>途中経過</h1>
+    <main className={styles.container}>
+      <h1 className={styles.title}>途中経過</h1>
 
-      <p>
-        入力済み：{state.results.length} / {state.holesTotal} ホール
-      </p>
+      <div className={styles.progressInfo}>
+        <div className={styles.progressLabel}>進行状況</div>
+        <div className={styles.progressBar}>
+          <div className={styles.progressFill} style={{ width: `${progressPercent}%` }} />
+        </div>
+        <div className={styles.progressText}>
+          {state.results.length} / {state.holesTotal} ホール ({progressPercent}%)
+        </div>
+      </div>
 
-      <ol>
-        {rows.map((r) => (
-          <li key={r.name}>
-            {r.name}：{r.points}点
+      <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 16 }}>現在のランキング</h2>
+      <ol className={styles.rankingList}>
+        {rows.map((r, idx) => (
+          <li
+            key={r.name}
+            className={`${styles.rankingItem} ${getRankingItemClass(idx)}`}
+          >
+            <div style={{ display: "flex", alignItems: "center", flex: 1 }}>
+              <div className={`${styles.medal} ${getMedalClass(idx)}`}>{idx + 1}</div>
+              <div className={styles.playerInfo}>
+                <div className={styles.playerName}>{r.name}</div>
+                <div className={styles.playerPoints}>スコア</div>
+              </div>
+            </div>
+            <div className={styles.pointsValue}>{r.points}点</div>
           </li>
         ))}
       </ol>
 
-<div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-  <button onClick={() => router.push("/play")}>戻る</button>
-  <button onClick={() => router.push("/settle")}>精算</button>
-  <button
-    onClick={() => {
-      clearState();
-      router.push("/");
-    }}
-  >
-    新しいゲーム
-  </button>
-</div>
+      <div className={styles.buttonGroup}>
+        <button className={`${styles.button} ${styles.primary}`} onClick={() => router.push("/play")}>
+          入力に戻る
+        </button>
+        <button className={`${styles.button} ${styles.secondary}`} onClick={() => router.push("/settle")}>
+          精算を見る
+        </button>
+        <button
+          className={`${styles.button} ${styles.danger}`}
+          onClick={() => {
+            clearState();
+            router.push("/");
+          }}
+        >
+          新しいゲーム
+        </button>
+      </div>
     </main>
   );
 }

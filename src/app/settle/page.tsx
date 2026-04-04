@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { loadState, clearState, type GameState } from "@/lib/storage";
+import styles from "./page.module.css";
 
 function calcPoints(state: GameState) {
   const base = [4, 3, 2, 1];
@@ -98,65 +99,130 @@ export default function SettlePage() {
 
   const isFinished = state.results.length >= state.holesTotal;
 
-  return (
-    <main style={{ padding: 20 }}>
-      <h1>精算</h1>
+  const getMedalClass = (idx: number) => {
+    if (idx === 0) return styles.medal1;
+    if (idx === 1) return styles.medal2;
+    if (idx === 2) return styles.medal3;
+    return styles.medalOther;
+  };
 
-      <p>
-        入力済み：{state.results.length} / {state.holesTotal} ホール（{isFinished ? "完了" : "途中"}）
+  return (
+    <main className={styles.container}>
+      <h1 className={styles.title}>精算</h1>
+
+      <p className={styles.subtitle}>
+        入力済み：{state.results.length} / {state.holesTotal} ホール
+        <span style={{ marginLeft: 12 }}>
+          ({isFinished ? "🎉 完了" : "進行中"})
+        </span>
       </p>
 
-      <div style={{ marginBottom: 12 }}>
-        <label>
-          単価（1点あたり）
+      <div className={styles.settleCard}>
+        <h2 className={styles.settleTitle}>単価設定</h2>
+        <div className={styles.unitInputGroup}>
+          <label htmlFor="unitInput" style={{ fontWeight: 500 }}>
+            1点あたり
+          </label>
           <input
+            id="unitInput"
+            className={styles.unitInput}
             type="number"
             value={unit}
             min={1}
             step={1}
             onChange={(e) => setUnit(Number(e.target.value))}
-            style={{ marginLeft: 8, width: 120 }}
           />
-          円
-        </label>
+          <span style={{ fontWeight: 600 }}>円</span>
+        </div>
       </div>
 
-      <h2>合計点</h2>
-      <ol>
-        {rows.map((r) => (
-          <li key={r.name}>
-            {r.name}：{r.points}点
-          </li>
+      <h2 className={styles.title}>ランキング</h2>
+      <div style={{ marginBottom: 24 }}>
+        {rows.map((r, idx) => (
+          <div key={r.name} className={styles.rankingRow}>
+            <div style={{ display: "flex", alignItems: "center" }}>
+              <div className={`${styles.medal} ${getMedalClass(idx)}`}>{idx + 1}</div>
+              <div className={styles.playerName}>{r.name}</div>
+            </div>
+            <div className={styles.playerPoints}>{r.points}点</div>
+          </div>
         ))}
-      </ol>
+      </div>
 
-      <h2>差額（円）</h2>
-      <ul>
-        {state.players.map((p) => (
-          <li key={p}>
-            {p}：{result.net[p] >= 0 ? "+" : ""}
-            {result.net[p]}円
-          </li>
-        ))}
-      </ul>
+      <h2 className={styles.title}>金銭差額</h2>
+      <div
+        style={{
+          marginBottom: 24,
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: 12,
+        }}
+      >
+        {state.players.map((p) => {
+          const amt = result.net[p];
+          const isPositive = amt > 0;
+          return (
+            <div
+              key={p}
+              style={{
+                padding: 12,
+                backgroundColor: isPositive ? "#e8f5e9" : "#ffebee",
+                borderRadius: 8,
+                borderLeft: `4px solid ${isPositive ? "#4caf50" : "#f44336"}`,
+              }}
+            >
+              <div style={{ fontWeight: 500, marginBottom: 4 }}>{p}</div>
+              <div
+                style={{
+                  fontSize: 18,
+                  fontWeight: 700,
+                  color: isPositive ? "#2e7d32" : "#c62828",
+                }}
+              >
+                {isPositive ? "+" : ""}
+                {amt}円
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
-      <h2>支払いリスト</h2>
+      <h2 className={styles.title}>支払いリスト</h2>
       {result.transfers.length === 0 ? (
-        <p>支払いなし（同点）</p>
+        <div
+          style={{
+            padding: 16,
+            backgroundColor: "#f5f5f5",
+            borderRadius: 8,
+            textAlign: "center",
+            marginBottom: 24,
+            color: "#666",
+          }}
+        >
+          支払いなし（同点）
+        </div>
       ) : (
-        <ul>
+        <ul className={styles.transferList}>
           {result.transfers.map((t, idx) => (
-            <li key={idx}>
-              {t.from} → {t.to}：{t.amount}円
+            <li key={idx} className={styles.transferItem}>
+              <span className={styles.transferFrom}>{t.from}</span>
+              <span className={styles.transferArrow}>→</span>
+              <span className={styles.transferTo}>{t.to}</span>
+              <span className={styles.transferAmount}>{t.amount}円</span>
             </li>
           ))}
         </ul>
       )}
 
-      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-        <button onClick={() => router.push("/summary")}>途中経過へ</button>
-        <button onClick={() => router.push("/play")}>入力へ</button>
+      <div className={styles.buttonGroup}>
+        <button className={`${styles.button} ${styles.secondary}`} onClick={() => router.push("/summary")}>
+          途中経過へ
+        </button>
+        <button className={`${styles.button} ${styles.secondary}`} onClick={() => router.push("/play")}>
+          入力へ
+        </button>
         <button
+          className={`${styles.button} ${styles.danger}`}
           onClick={() => {
             clearState();
             router.push("/");
